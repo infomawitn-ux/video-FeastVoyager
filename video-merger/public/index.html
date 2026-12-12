@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دمج الفيديوهات — Video FeastVoyager</title>
+<style>
+  :root{
+    --bg:#0b0e1a; --card:#141830; --card2:#1a1f3d; --border:#2a2f55;
+    --cyan:#22d3ee; --purple:#a78bfa; --text:#e6e9f5; --muted:#8b93b8;
+    --ok:#34d399; --err:#f87171; --warn:#fbbf24;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:
+    radial-gradient(1200px 600px at 90% -10%, rgba(167,139,250,.14), transparent 60%),
+    radial-gradient(1000px 500px at 0% 0%, rgba(34,211,238,.12), transparent 55%), var(--bg);
+    color:var(--text);min-height:100vh;padding:clamp(12px,3vw,40px);
+  }
+  .wrap{max-width:900px;margin:0 auto}
+  header{text-align:center;margin-bottom:clamp(18px,4vw,36px)}
+  header h1{font-size:clamp(1.5rem,5vw,2.3rem);font-weight:800;
+    background:linear-gradient(90deg,var(--cyan),var(--purple));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{color:var(--muted);margin-top:8px;font-size:clamp(.85rem,2.5vw,1rem)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;
+    padding:clamp(14px,3vw,24px);margin-bottom:20px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  input[type=text]{flex:1;min-width:220px;background:var(--card2);border:1px solid var(--border);
+    border-radius:10px;padding:12px 14px;color:var(--text);font-size:.95rem;direction:ltr;text-align:left}
+  input[type=text]:focus{outline:2px solid var(--cyan)}
+  button{cursor:pointer;border:none;border-radius:10px;padding:11px 18px;font-size:.95rem;
+    font-weight:700;color:#0b0e1a;background:linear-gradient(90deg,var(--cyan),var(--purple));
+    transition:transform .12s,filter .12s}
+  button:hover{filter:brightness(1.12)}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+  .btn-danger{background:transparent;border:1px solid #7f1d1d;color:var(--err)}
+  .drop{border:2px dashed var(--border);border-radius:14px;padding:clamp(18px,4vw,30px);
+    text-align:center;color:var(--muted);cursor:pointer;transition:border-color .15s,background .15s;margin-top:14px}
+  .drop.over{border-color:var(--cyan);background:rgba(34,211,238,.06)}
+  .drop b{color:var(--text)}
+  .src{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--border);
+    border-radius:12px;padding:10px 12px;margin-top:10px}
+  .src .num{min-width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--cyan),var(--purple));color:#0b0e1a;font-weight:800;font-size:.85rem}
+  .src .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:left;font-size:.88rem}
+  .src .tag{font-size:.7rem;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:2px 7px}
+  .src button{padding:5px 10px;font-size:.8rem;border-radius:8px}
+  .hint{color:var(--muted);font-size:.8rem;margin-top:8px}
+  .prog{height:10px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:14px;display:none}
+  .prog > div{height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,var(--cyan),var(--purple));transition:width .4s}
+  .status{margin-top:10px;font-size:.9rem;color:var(--muted);display:none}
+  video{width:100%;max-width:100%;height:auto;border-radius:14px;background:#000;margin-top:6px}
+  .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .meta .chip{background:var(--card2);border:1px solid var(--border);border-radius:10px;
+    padding:8px 14px;font-size:.85rem}
+  .meta .chip span{color:var(--muted);font-size:.75rem;display:block}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .countdown{color:var(--warn);font-size:.85rem;margin-top:10px}
+  details{margin-top:14px}
+  summary{cursor:pointer;font-weight:700;color:var(--cyan)}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.85rem}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:right}
+  th{background:var(--card2);color:var(--cyan)}
+  td code, pre{direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:.8rem}
+  pre{background:#0d1023;border:1px solid var(--border);border-radius:10px;padding:12px;
+    overflow-x:auto;white-space:pre;margin-top:10px;color:#c9d2ff;position:relative}
+  .copy{position:absolute;top:8px;left:8px;font-size:.7rem;padding:4px 10px;border-radius:6px}
+  .hidden{display:none}
+  #toast{position:fixed;bottom:18px;right:50%;transform:translateX(50%);background:var(--card2);
+    border:1px solid var(--border);color:var(--text);padding:10px 18px;border-radius:12px;
+    font-size:.85rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+  #toast.show{opacity:1}
+  .err-box{background:rgba(248,113,113,.08);border:1px solid #7f1d1d;color:var(--err);
+    border-radius:10px;padding:12px;margin-top:12px;font-size:.88rem;display:none}
+  @media(max-width:640px){ .src button{padding:4px 8px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎬 دمج الفيديوهات</h1>
+    <p>اربط عدة مقاطع في فيديو واحد عالي الجودة (MP4 · H.264 · حتى 1080p) — ترتيب القائمة هو ترتيب الدمج</p>
+  </header>
+
+  <div class="card" id="editor">
+    <div class="row">
+      <input type="text" id="urlInput" placeholder="https://example.com/video.mp4" />
+      <button id="addUrlBtn">＋ إضافة رابط</button>
+    </div>
+    <div class="drop" id="drop">
+      <b>اسحب ملفات الفيديو وأفلتها هنا</b> — أو انقر للاختيار<br>
+      <span style="font-size:.78rem">الصيغ المسموحة: mp4 / mov / webm / mkv / avi / m4v / mpg / 3gp — تُرفع على أجزاء 4MB</span>
+      <input type="file" id="fileInput" multiple accept=".mp4,.mov,.webm,.mkv,.avi,.m4v,.mpg,.3gp" class="hidden">
+    </div>
+
+    <div id="sourcesList"></div>
+    <p class="hint" id="countHint">لا توجد مصادر بعد — أضف مقطعَين على الأقل. يمكنك إعادة الترتيب بالأزرار ↑↓ أو بالسحب.</p>
+
+    <div class="row" style="margin-top:16px">
+      <button id="mergeBtn" disabled>🚀 دمج الفيديوهات</button>
+      <button class="btn-ghost" id="clearBtn">تفريغ القائمة</button>
+    </div>
+
+    <div class="prog" id="prog"><div id="progBar"></div></div>
+    <div class="status" id="status"></div>
+    <div class="err-box" id="errBox"></div>
+  </div>
+
+  <div class="card hidden" id="result">
+    <h2 style="margin-bottom:10px">✅ النتيجة جاهزة</h2>
+    <video id="player" controls playsinline></video>
+    <div class="meta" id="metaChips"></div>
+    <div class="countdown" id="countdown"></div>
+    <div class="actions">
+      <a id="downloadBtn" download><button>⬇️ تحميل</button></a>
+      <button class="btn-ghost" id="copyBtn">📋 نسخ الرابط</button>
+      <button class="btn-ghost" id="newBtn">🔄 عملية جديدة</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>🔧 توثيق API للمطورين (بدون تسجيل، CORS مفتوح)</summary>
+      <table>
+        <tr><th>Method</th><th>Endpoint</th><th>الوظيفة</th></tr>
+        <tr><td>POST</td><td><code>/api/jobs</code></td><td>إنشاء مهمة دمج — يقبل videos أو sources</td></tr>
+        <tr><td>POST</td><td><code>/api/upload?job=&seq=&chunk=</code></td><td>رفع أجزاء ملفات (ثنائي ≤4MB)</td></tr>
+        <tr><td>POST</td><td><code>/api/jobs/{id}/process</code></td><td>تنفيذ الدمج كاملًا → رابط الناتج</td></tr>
+        <tr><td>GET</td><td><code>/api/jobs/{id}</code></td><td>الحالة + التقدم + الرابط عند الاكتمال</td></tr>
+        <tr><td>GET</td><td><code>/api/jobs/{id}/video</code></td><td>بث الناتج بدعم Range، و?download=1 للتحميل</td></tr>
+        <tr><td>DELETE</td><td><code>/api/jobs/{id}</code></td><td>حذف فوري شامل</td></tr>
+        <tr><td>GET</td><td><code>/api/config</code></td><td>الحدود العامة + version</td></tr>
+        <tr><td>GET</td><td><code>/api/cron</code></td><td>حذف المهام المنتهية (Cron يومي)</td></tr>
+      </table>
+      <pre id="curl1"><button class="copy" onclick="copyPre('curl1')">نسخ</button>curl -X POST <span class="origin"></span>/api/jobs \
+  -H "Content-Type: application/json" \
+  -d '{"videos":["https://site.com/a.mp4","https://site.com/b.mp4"]}'</pre>
+      <pre id="curl2"><button class="copy" onclick="copyPre('curl2')">نسخ</button>curl -X POST <span class="origin"></span>/api/jobs/JOB_ID/process</pre>
+      <pre id="curl3"><button class="copy" onclick="copyPre('curl3')">نسخ</button>curl -X GET <span class="origin"></span>/api/jobs/JOB_ID</pre>
+      <p class="hint">كل الملفات تُحذف تلقائيًا بعد 24 ساعة — الحدود: 10 مقاطع، 200MB للمصدر، 150MB للناتج، 600 ثانية مجموع المدد.</p>
+    </details>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var ORIGIN = window.location.origin;
+  document.querySelectorAll(".origin").forEach(function(el){ el.textContent = ORIGIN; });
+
+  var sources = [];           // [{kind:'url',url} | {kind:'file',file,name,size}]
+  var jobInfo = null;         // {jobId,status,...}
+  var expiresAt = null;
+  var pollTimer = null, cdTimer = null;
+
+  function toast(msg){ var t=document.getElementById("toast"); t.textContent=msg;
+    t.classList.add("show"); setTimeout(function(){t.classList.remove("show");},2200); }
+  function showErr(msg){ var e=document.getElementById("errBox"); e.textContent=msg; e.style.display=msg?"block":"none"; }
+  function setProgress(pct, label){
+    var p=document.getElementById("prog"); p.style.display="block";
+    document.getElementById("progBar").style.width=Math.max(0,Math.min(100,pct))+"%";
+    var s=document.getElementById("status"); s.style.display="block";
+    if(label) s.textContent=label;
+  }
+  function hideProgress(){ document.getElementById("prog").style.display="none";
+    document.getElementById("status").style.display="none"; }
+
+  /* ==================== قائمة المصادر ==================== */
+  var dragIndex = null;
+  function render(){
+    var list=document.getElementById("sourcesList"); list.innerHTML="";
+    sources.forEach(function(s,i){
+      var div=document.createElement("div"); div.className="src"; div.draggable=true;
+      div.dataset.i=i;
+      div.innerHTML='<span class="num">'+(i+1)+'</span>'
+        +'<span class="name">'+(s.kind==="url"?s.url:s.name)+'</span>'
+        +'<span class="tag">'+(s.kind==="url"?"رابط":fmtMB(s.size))+'</span>'
+        +'<button class="btn-ghost" data-act="up">↑</button>'
+        +'<button class="btn-ghost" data-act="down">↓</button>'
+        +'<button class="btn-danger" data-act="del">✕</button>';
+      div.addEventListener("dragstart",function(e){ dragIndex=i; e.dataTransfer.effectAllowed="move"; });
+      div.addEventListener("dragover",function(e){ e.preventDefault(); });
+      div.addEventListener("drop",function(e){ e.preventDefault();
+        if(dragIndex===null||dragIndex===i) return;
+        var moved=sources.splice(dragIndex,1)[0]; sources.splice(i,0,moved);
+        dragIndex=null; render(); });
+      div.querySelectorAll("button").forEach(function(btn){
+        btn.addEventListener("click",function(){
+          var act=btn.dataset.act;
+          if(act==="del"){ sources.splice(i,1); }
+          if(act==="up"&&i>0){ var t=sources[i]; sources[i]=sources[i-1]; sources[i-1]=t; }
+          if(act==="down"&&i<sources.length-1){ var t2=sources[i]; sources[i]=sources[i+1]; sources[i+1]=t2; }
+          render();
+        });
+      });
+      list.appendChild(div);
+    });
+    document.getElementById("countHint").textContent =
+      sources.length ? (sources.length+" مصدر — ترتيب القائمة هو ترتيب الدمج") :
+      "لا توجد مصادر بعد — أضف مقطعَين على الأقل. يمكنك إعادة الترتيب بالأزرار ↑↓ أو بالسحب.";
+    document.getElementById("mergeBtn").disabled = sources.length<2;
+  }
+  function fmtMB(b){ if(!b) return "ملف"; return (b/1048576).toFixed(1)+"MB"; }
+
+  document.getElementById("addUrlBtn").addEventListener("click",function(){
+    var inp=document.getElementById("urlInput"); var u=inp.value.trim();
+    if(!/^https?:\/\/.+/i.test(u)){ toast("أدخل رابطًا صحيحًا يبدأ بـ http/https"); return; }
+    sources.push({kind:"url",url:u}); inp.value=""; render(); showErr("");
+  });
+
+  var drop=document.getElementById("drop"), fileInput=document.getElementById("fileInput");
+  drop.addEventListener("click",function(){ fileInput.click(); });
+  drop.addEventListener("dragover",function(e){ e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave",function(){ drop.classList.remove("over"); });
+  drop.addEventListener("drop",function(e){ e.preventDefault(); drop.classList.remove("over");
+    addFiles(e.dataTransfer.files); });
+  fileInput.addEventListener("change",function(){ addFiles(fileInput.files); fileInput.value=""; });
+
+  var ALLOWED=["mp4","mov","webm","mkv","avi","m4v","mpg","3gp"];
+  function addFiles(files){
+    Array.prototype.forEach.call(files,function(f){
+      var ext=f.name.split(".").pop().toLowerCase();
+      if(ALLOWED.indexOf(ext)<0){ toast("صيغة غير مدعومة: "+f.name); return; }
+      sources.push({kind:"file",file:f,name:f.name,size:f.size});
+    });
+    render(); showErr("");
+  }
+
+  document.getElementById("clearBtn").addEventListener("click",function(){
+    sources=[]; render(); showErr("");
+  });
+
+  /* ==================== تدفق الدمج الكامل ==================== */
+  document.getElementById("mergeBtn").addEventListener("click", runMerge);
+
+  async function api(path, opts){
+    var res=await fetch(path, opts);
+    var text=await res.text();
+    var data={}; try{ data=JSON.parse(text); }catch(e){ data={raw:text}; }
+    if(!res.ok) throw new Error(data.error || ("HTTP "+res.status));
+    return data;
+  }
+
+  async function runMerge(){
+    if(sources.length<2){ showErr("الدمج يحتاج مقطعين على الأقل"); return; }
+    document.getElementById("mergeBtn").disabled=true; showErr("");
+    hideProgress(); setProgress(2,"إنشاء المهمة…");
+    try{
+      // 1) إنشاء المهمة (روابط + ملفات معًا)
+      var payload={sources:sources.map(function(s){
+        return s.kind==="url"?{kind:"url",url:s.url}
+          :{kind:"file",name:s.name,size:s.size,mime:s.file.type||"video/mp4"};
+      })};
+      jobInfo=await api("/api/jobs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      expiresAt=jobInfo.expiresAt;
+
+      // 2) رفع الملفات على أجزاء 4MB مع إعادة محاولة ×3
+      var chunkSize=(jobInfo.uploadChunkBytes||4*1048576);
+      var fileSeqs=sources.map(function(s,i){return {s:s,i:i};}).filter(function(x){return x.s.kind==="file";});
+      var totalChunks=0, doneChunks=0;
+      fileSeqs.forEach(function(x){ totalChunks+=Math.max(1,Math.ceil(x.s.size/chunkSize)); });
+      for(var f=0; f<fileSeqs.length; f++){
+        var x=fileSeqs[f]; var file=x.s.file;
+        for(var off=0, k=0; off<file.size||k===0; off+=chunkSize, k++){
+          var slice=file.slice(off,Math.min(off+chunkSize,file.size));
+          var ok=false;
+          for(var attempt=1; attempt<=3 && !ok; attempt++){
+            try{
+              var upUrl=(jobInfo.uploads.find(function(u){return u.seq===x.i;})||{}).uploadUrl
+                || ("/api/upload?job="+jobInfo.jobId+"&seq="+x.i);
+              await api(upUrl+"&chunk="+k,{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:slice});
+              ok=true;
+            }catch(err){
+              if(attempt===3) throw new Error("فشل رفع جزء "+(k+1)+" من "+x.s.name+": "+err.message);
+              await new Promise(function(r){setTimeout(r,800*attempt);});
+            }
+          }
+          doneChunks++;
+          setProgress(2+Math.round((doneChunks/Math.max(1,totalChunks))*18),
+            "رفع الملفات… ("+doneChunks+"/"+totalChunks+")");
+          if(off>=file.size) break;
+        }
+      }
+
+      // 3) تنفيذ الدمج (متزامن في الخادم) ثم 4) متابعة التقدم بالاستطلاع
+      setProgress(22,"بدء الدمج…");
+      try{ await api("/api/jobs/"+jobInfo.jobId+"/process",{method:"POST"}); }catch(e){ /* قد يستغرق — نتابع بالاستطلاع */ }
+      pollStatus();
+    }catch(err){
+      hideProgress(); showErr(err.message||"فشل غير متوقع");
+      document.getElementById("mergeBtn").disabled=false;
+    }
+  }
+
+  function pollStatus(){
+    clearInterval(pollTimer);
+    pollTimer=setInterval(async function(){
+      try{
+        var st=await api("/api/jobs/"+jobInfo.jobId);
+        setProgress(st.progress||0, labelFor(st.status));
+        if(st.status==="done"){ clearInterval(pollTimer); showResult(st); }
+        else if(st.status==="failed"){ clearInterval(pollTimer); hideProgress();
+          showErr(st.error||"فشل الدمج"); document.getElementById("mergeBtn").disabled=false; }
+      }catch(e){ /* خطأ شبكة عابر — المحاولة القادمة بعد ثانيتين */ }
+    },2000);
+  }
+  function labelFor(st){
+    if(st==="queued") return "في الطابور…"; if(st==="uploading") return "بانتظار اكتمال الرفع…";
+    if(st==="processing") return "جارٍ الدمج…"; return st;
+  }
+
+  /* ==================== صفحة النتيجة ==================== */
+  function showResult(st){
+    hideProgress();
+    var videoUrl=st.videoUrl || (ORIGIN+"/api/jobs/"+jobInfo.jobId+"/video");
+    document.getElementById("player").src=videoUrl;
+    var meta=document.getElementById("metaChips"); meta.innerHTML="";
+    if(st.size) meta.innerHTML+=chip("الحجم",fmtMB(st.size));
+    if(st.duration) meta.innerHTML+=chip("المدة",Number(st.duration).toFixed(1)+" ث");
+    if(st.resolution) meta.innerHTML+=chip("الدقة",st.resolution);
+    document.getElementById("downloadBtn").href=videoUrl+"?download=1";
+    document.getElementById("copyBtn").onclick=function(){
+      navigator.clipboard.writeText(videoUrl).then(function(){toast("تم نسخ الرابط ✓");});
+    };
+    expiresAt=st.expiresAt||expiresAt;
+    startCountdown();
+    document.getElementById("result").classList.remove("hidden");
+    document.getElementById("result").scrollIntoView({behavior:"smooth"});
+    toast("اكتمل الدمج 🎉");
+  }
+  function chip(label,val){ return '<div class="chip"><span>'+label+'</span>'+val+"</div>"; }
+
+  function startCountdown(){
+    clearInterval(cdTimer);
+    var el=document.getElementById("countdown");
+    function tick(){
+      if(!expiresAt){ el.textContent="الرابط صالح لمدة 24 ساعة — نزّله سريعًا."; return; }
+      var ms=new Date(expiresAt)-Date.now();
+      if(ms<=0){ el.textContent="⚠️ انتهت صلاحية الملف — احذفه وابدأ عملية جديدة."; clearInterval(cdTimer); return; }
+      var h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), s=Math.floor(ms%60000/1000);
+      el.textContent="⏳ الوقت المتبقي حتى انتهاء الصلاحية: "+h+" ساعة "+m+" دقيقة "+s+" ثانية";
+    }
+    tick(); cdTimer=setInterval(tick,1000);
+  }
+
+  document.getElementById("newBtn").addEventListener("click",function(){
+    clearInterval(pollTimer); clearInterval(cdTimer);
+    document.getElementById("result").classList.add("hidden");
+    document.getElementById("mergeBtn").disabled=sources.length<2;
+    hideProgress();
+    if(location.hash) history.replaceState(null,"",location.pathname);
+  });
+
+  function copyPre(id){
+    var el=document.getElementById(id);
+    navigator.clipboard.writeText(el.innerText.replace(/^نسخ\n/,"")).then(function(){toast("تم النسخ ✓");});
+  }
+  window.copyPre=copyPre;
+
+  /* ==================== الاستئناف عبر #job=<id> ==================== */
+  (function resume(){
+    var m=/#job=([a-zA-Z0-9-]+)/.exec(location.hash);
+    if(!m) return;
+    jobInfo={jobId:m[1]};
+    fetch("/api/jobs/"+jobInfo.jobId).then(function(r){return r.json();}).then(function(st){
+      if(st.error){ showErr(st.error); return; }
+      expiresAt=st.expiresAt;
+      if(st.status==="done"){ showResult(st); }
+      else if(st.status==="failed"){ showErr(st.error||"المهمة فشلت"); }
+      else { setProgress(st.progress||0,"استئناف المهمة…"); pollStatus(); }
+    }).catch(function(){ showErr("تعذر استئناف المهمة — تحقق من الاتصال"); });
+  })();
+
+  render();
+})();
+</script>
+</body>
+</html>
