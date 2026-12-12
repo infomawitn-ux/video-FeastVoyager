@@ -16,3 +16,6 @@ out/
 # TypeScript التزايدي
 *.tsbuildinfo
 next-env.d.ts
+
+# مجلد مرحلة نشر ZCode Sites
+.zcode-site/

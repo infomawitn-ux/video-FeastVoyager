@@ -11,16 +11,26 @@ const { execFile, spawn } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const ffmpegStatic = require("ffmpeg-static");
-const ffprobeStatic = require("ffprobe-static");
+// الحزم قد تكون غائبة في بيئة النشر — النتائج تُضبط عبر FFMPEG_PATH/FFPROBE_PATH
+let ffmpegStaticPath = null;
+let ffprobeStaticPath = null;
+try { ffmpegStaticPath = require("ffmpeg-static"); } catch {}
+try { ffprobeStaticPath = require("ffprobe-static").path; } catch {}
 const { LIMITS } = require("./limits");
 
 /** ثنائي ffmpeg قد يفقد صلاحية التنفيذ في الاستضافة: نسخه إلى /tmp بصلاحية 755 عند الحاجة */
 function ensureExecutable(binPath) {
+  if (!binPath) throw new Error("مسار ffmpeg غير مضبوط — اضبط FFMPEG_PATH/FFPROBE_PATH أو ثبّت ffmpeg-static");
   try {
     fs.accessSync(binPath, fs.constants.X_OK);
     return binPath;
-  } catch {
+  } catch (err) {
+    // غائب تمامًا → خطأ واضح؛ موجود بلا صلاحية → نسخة قابلة للتنفيذ في /tmp
+    try {
+      fs.accessSync(binPath, fs.constants.F_OK);
+    } catch {
+      throw new Error(`ثنائي ffmpeg غير موجود في: ${binPath}`);
+    }
     const tmp = path.join(os.tmpdir(), path.basename(binPath));
     fs.copyFileSync(binPath, tmp);
     fs.chmodSync(tmp, 0o755);
@@ -29,11 +39,12 @@ function ensureExecutable(binPath) {
 }
 
 function ffmpegPath() {
-  return ensureExecutable(ffmpegStatic);
+  // التجاوز عبر البيئة أولًا (يستخدمه النشر: الثنائي يُعاد تركيبه من أجزاء ≤25MB)
+  return ensureExecutable(process.env.FFMPEG_PATH || ffmpegStaticPath);
 }
 
 function ffprobePath() {
-  return ensureExecutable(ffprobeStatic.path);
+  return ensureExecutable(process.env.FFPROBE_PATH || ffprobeStaticPath);
 }
 
 function run(cmd, args, timeoutMs = 120_000) {
